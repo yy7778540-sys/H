@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>下单物料确认</title>
+<style>
+:root {
+  --primary:#2f73ff;
+  --primary-dark:#1f5fe6;
+  --primary-soft:#edf4ff;
+  --text:#1f2a44;
+  --muted:#66748a;
+  --light:#9aa8ba;
+  --line:#dfe6ef;
+  --line-dark:#cfd9e6;
+  --bg:#f7f9fc;
+  --success:#20a464;
+  --success-soft:#eaf8f1;
+  --warn:#d98a00;
+  --warn-soft:#fff6e5;
+  --danger:#d94a4a;
+  --danger-soft:#fff0f0;
+}
+
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  color:var(--text);
+  background:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  font-size:14px;
+}
+
+.app {
+  min-height:100vh;
+  padding:0 18px 24px;
+  overflow:hidden;
+}
+
+.tabs {
+  height:72px;
+  display:flex;
+  align-items:flex-end;
+  gap:54px;
+  border-bottom:1px solid var(--line);
+  padding-left:34px;
+}
+.tab {
+  height:44px;
+  display:flex;
+  align-items:center;
+  color:#24324c;
+  font-size:18px;
+  font-weight:700;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+}
+.tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+
+.filters {
+  padding:20px 0 18px;
+  display:grid;
+  grid-template-columns: repeat(3, minmax(280px, 1fr));
+  column-gap:88px;
+  row-gap:18px;
+}
+.field {
+  display:grid;
+  grid-template-columns:148px minmax(220px, 1fr);
+  align-items:center;
+  gap:14px;
+}
+.label {
+  text-align:right;
+  font-weight:700;
+  color:#273653;
+}
+.label.danger { color:var(--danger); }
+.control {
+  height:42px;
+  width:100%;
+  border:1px solid var(--line-dark);
+  border-radius:4px;
+  background:#fff;
+  color:#42516b;
+  padding:0 12px;
+  outline:none;
+  font-size:14px;
+}
+.control::placeholder { color:#b8c2d0; }
+.control.danger {
+  color:var(--danger);
+  border-color:rgba(217,74,74,.55);
+  background-color:#fffafa;
+}
+select.control {
+  appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,#aeb9c8 50%),linear-gradient(135deg,#aeb9c8 50%,transparent 50%);
+  background-position:calc(100% - 18px) 18px,calc(100% - 12px) 18px;
+  background-size:6px 6px,6px 6px;
+  background-repeat:no-repeat;
+  padding-right:34px;
+}
+.filter-actions {
+  grid-column:1 / -1;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:14px;
+  padding-right:26px;
+}
+
+.bar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:10px 0 16px;
+}
+.left-actions,.right-actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.auto-time {
+  font-size:18px;
+  font-weight:700;
+  color:#24324c;
+  margin-left:2px;
+}
+.link-btn {
+  border:0;
+  background:transparent;
+  color:var(--primary);
+  font-weight:700;
+  cursor:pointer;
+  padding:0 4px;
+  font-size:14px;
+}
+.btn {
+  height:40px;
+  min-width:88px;
+  border:1px solid var(--line-dark);
+  background:#fff;
+  color:#34415b;
+  border-radius:4px;
+  padding:0 18px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.btn:hover { border-color:var(--primary); color:var(--primary); }
+.btn.primary {
+  background:var(--primary);
+  color:#fff;
+  border-color:var(--primary);
+}
+.btn.primary:hover { background:var(--primary-dark); color:#fff; }
+.btn.compact { min-width:74px; height:38px; padding:0 14px; }
+.btn.icon {
+  min-width:auto;
+  padding:0 4px;
+  border:0;
+  background:transparent;
+  color:#41506a;
+}
+.btn.icon:hover { color:var(--primary); }
+.selected-tip {
+  color:var(--muted);
+  font-weight:700;
+}
+
+.table-wrap {
+  border:1px solid var(--line);
+  overflow:auto;
+  max-height:calc(100vh - 420px);
+  min-height:430px;
+}
+table {
+  width:100%;
+  min-width:1720px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+th,td {
+  height:52px;
+  border-right:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  padding:0 16px;
+  white-space:nowrap;
+  vertical-align:middle;
+  background:#fff;
+}
+th {
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:#f5f7fa;
+  color:#34415b;
+  font-size:15px;
+  font-weight:800;
+  text-align:left;
+}
+tr:hover td { background:#fbfdff; }
+tr.group-parent td { background:#fffdf8; font-weight:700; }
+tr.group-child td { background:#f4f8ff; }
+tr.group-child:hover td { background:#edf4ff; }
+th:last-child,td:last-child { border-right:0; }
+tbody tr:last-child td { border-bottom:0; }
+.check-col { width:48px; text-align:center; padding:0; }
+.seq-col { width:72px; text-align:center; color:#59677e; }
+.num { text-align:right; }
+.link { color:var(--primary); font-weight:700; cursor:pointer; }
+.muted { color:var(--light); }
+.ellipsis {
+  max-width:130px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.group-count {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;
+  height:20px;
+  margin-left:6px;
+  border-radius:999px;
+  background:#f05252;
+  color:#fff;
+  font-size:12px;
+  font-weight:800;
+}
+.group-arrow { color:#263a5f; margin-left:6px; }
+.child-material { padding-left:18px; color:#52617a; }
+.switch {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+}
+.toggle {
+  width:43px;
+  height:23px;
+  border-radius:999px;
+  background:#d6deeb;
+  padding:2px;
+  display:inline-flex;
+  justify-content:flex-start;
+}
+.toggle.on { background:#79a6f7; justify-content:flex-end; }
+.knob {
+  width:19px;
+  height:19px;
+  background:#fff;
+  border-radius:50%;
+  box-shadow:0 1px 3px rgba(0,0,0,.18);
+}
+.status {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:66px;
+  height:24px;
+  padding:0 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+}
+.status.pending { color:var(--warn); background:var(--warn-soft); }
+.status.done { color:var(--success); background:var(--success-soft); }
+.status.block { color:var(--danger); background:var(--danger-soft); }
+.danger-text { color:var(--danger); font-weight:700; }
+input[type="checkbox"] {
+  width:16px;
+  height:16px;
+  accent-color:var(--primary);
+  cursor:pointer;
+}
+.empty {
+  padding:46px 0;
+  text-align:center;
+  color:var(--light);
+  font-weight:700;
+}
+.toast {
+  position:fixed;
+  right:24px;
+  top:24px;
+  background:#162033;
+  color:#fff;
+  border-radius:6px;
+  padding:12px 16px;
+  box-shadow:0 10px 28px rgba(0,0,0,.16);
+  opacity:0;
+  transform:translateY(-8px);
+  pointer-events:none;
+  transition:.18s;
+  z-index:20;
+}
+.toast.show { opacity:1; transform:translateY(0); }
+
+@media (max-width:1200px) {
+  .filters { grid-template-columns:repeat(2,minmax(280px,1fr)); column-gap:36px; }
+  .field { grid-template-columns:126px minmax(190px,1fr); }
+}
+@media (max-width:760px) {
+  .app { padding:0 12px 20px; }
+  .tabs { padding-left:0; gap:28px; }
+  .filters { grid-template-columns:1fr; }
+  .field { grid-template-columns:112px 1fr; }
+  .bar { align-items:flex-start; flex-direction:column; }
+  .right-actions { width:100%; justify-content:flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <div class="tab active" data-tab="today">今日下单物料</div>
+    <div class="tab" data-tab="all">全量物料</div>
+  </div>
+
+  <section class="filters" id="filters">
+    <div class="field"><label class="label">工厂</label><input class="control" id="factory" placeholder="请输入工厂编码/名称"></div>
+    <div class="field"><label class="label">物料</label><input class="control" id="material" placeholder="请输入SPU编码/名称"></div>
+    <div class="field"><label class="label">物料集</label><input class="control" id="materialSet" placeholder="请输入物料集编码/名称"></div>
+    <div class="field"><label class="label">物料系统分类</label><select class="control" id="category"><option value="">请选择物料系统分类</option></select></div>
+    <div class="field"><label class="label">计划员</label><select class="control" id="planner"><option value="">请选择计划员</option></select></div>
+    <div class="field"><label class="label">货源类型</label><select class="control" id="sourceType"><option value="">请选择货源类型</option></select></div>
+    <div class="field"><label class="label">货源</label><input class="control" id="source" placeholder="请输入货源编码/名称"></div>
+    <div class="field"><label class="label danger">调拨类型</label><select class="control danger" id="transferType"><option value="">全部</option><option>大片区周期调拨</option><option>常规日历调拨</option></select></div>
+    <div class="field"><label class="label">库存状态</label><select class="control" id="stockStatus"><option value="">全部</option></select></div>
+    <div class="field"><label class="label">需求确认状态</label><select class="control" id="demandStatus"><option value="">全部</option></select></div>
+    <div class="field"><label class="label">推荐量过滤</label><select class="control" id="recommendFilter"><option value="">全部</option></select></div>
+    <div class="field"><label class="label">转单状态</label><select class="control" id="transferStatus"><option value="">全部</option></select></div>
+    <div class="field"><label class="label">单号</label><input class="control" id="orderNo" placeholder="请输入单号"></div>
+    <div class="field"><label class="label">凑车组</label><input class="control" id="truckGroup" placeholder="请输入凑车组"></div>
+    <div class="field"><label class="label">库存计划确认状态</label><select class="control" id="planStatus"><option value="">全部</option></select></div>
+    <div class="field"><label class="label danger">下单量确认状态</label><select class="control danger" id="qtyConfirmStatus"><option value="">全部</option><option value="未确认">未确认</option><option value="已确认">已确认</option></select></div>
+    <div class="field"><label class="label">下单量数据比对</label><select class="control" id="qtyCompare"><option value="">全部</option></select></div>
+    <div class="filter-actions">
+      <button class="btn primary compact" id="searchBtn">查询</button>
+      <button class="btn compact" id="resetBtn">重置</button>
+      <button class="link-btn" id="collapseBtn">收起</button>
+    </div>
+  </section>
+
+  <div class="bar">
+    <div class="left-actions">
+      <button class="btn primary">手动计划</button>
+      <button class="btn primary" id="batchConfirmBtn">批量确认下单量</button>
+      <button class="btn primary">批量申请</button>
+      <button class="btn primary">导入</button>
+      <button class="btn primary">装载/装车</button>
+      <button class="btn primary" id="toggleFilterBtn">全部展开/收起</button>
+      <span class="auto-time">系统自动转单时间： 23:00</span>
+    </div>
+    <div class="right-actions">
+      <span class="selected-tip" id="selectedTip">已选择 0 项</span>
+      <button class="btn icon">↗ 导出</button>
+      <button class="btn icon">⚙ 表格设置</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="check-col"><input type="checkbox" id="checkAll"></th>
+          <th class="seq-col">序号</th>
+          <th>工厂</th>
+          <th>物料集</th>
+          <th>物料</th>
+          <th class="num">标准推荐量</th>
+          <th class="num">确认下单量</th>
+          <th class="danger-text">下单量确认状态</th>
+          <th class="num">最终下单量</th>
+          <th>计划单单号</th>
+          <th>执行单号</th>
+          <th>下完单预计库存天数</th>
+          <th>是否参与装载计划</th>
+          <th>凑车组</th>
+          <th>需求确认状态</th>
+          <th>货源类型</th>
+          <th>货源</th>
+          <th class="danger-text">调拨类型</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const rows = [
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'麻辣香锅底料', recommend:168.04, confirm:168.04, final:168.04, planNo:'', execNo:'', days:'11.44', load:true, truck:'GRP26062601', demand:'已确认', category:'调味品', planner:'张计划', sourceType:'采购', source:'四川味源', transferType:'', stock:'正常', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'速冻鸡腿块', recommend:0, confirm:0, final:0, planNo:'', execNo:'', days:'无需预测用量', load:true, truck:'GRP26062602', demand:'未确认', category:'冻品', planner:'李计划', sourceType:'调拨', source:'华北冻品仓', transferType:'大片区周期调拨', stock:'偏高', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'鸡翅中（冻品）', recommend:146.99, confirm:146.99, final:146.99, planNo:'', execNo:'', days:'无需预测用量', load:true, truck:'GRP26062901', demand:'已确认', category:'冻品', planner:'王计划', sourceType:'调拨', source:'西南冻品仓', transferType:'大片区周期调拨', stock:'偏低', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'菌汤火锅底料', recommend:126, confirm:126, final:126, planNo:'', execNo:'', days:'15.43', load:true, truck:'GRP26062601', demand:'已确认', category:'调味品', planner:'张计划', sourceType:'调拨', source:'华中调拨仓', transferType:'大片区周期调拨', stock:'偏高', transfer:'未转单', compare:'一致'},
+  {seq:'5', groupId:'peach-set-1006', groupRole:'parent', groupSize:3, factory:'成都海雁成都工厂(C007)', set:'桃子物料集1006(MS04563)', material:'汇总(鲜虾豆/白芷/粽叶)', recommend:325.09, confirm:325.09, final:325.09, planNo:'', execNo:'', days:'17.5', load:true, truck:'TMP2606300001', demand:'已确认', category:'调味品', planner:'张计划', sourceType:'调拨', source:'西南调味品仓', transferType:'大片区周期调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {seq:'5.1', groupId:'peach-set-1006', groupRole:'child', factory:'成都海雁成都工厂(C007)', set:'桃子物料集1006(MS04563)', material:'鲜虾豆(100g)', recommend:325.09, confirm:325.09, final:325.09, planNo:'', execNo:'', days:'17.5', load:true, truck:'TMP2606300001', demand:'已确认', category:'调味品', planner:'张计划', sourceType:'调拨', source:'西南调味品仓', transferType:'大片区周期调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {seq:'5.2', groupId:'peach-set-1006', groupRole:'child', factory:'成都海雁成都工厂(C007)', set:'桃子物料集1006(MS04563)', material:'白芷(1000g)', recommend:0, confirm:0, final:0, planNo:'', execNo:'', days:'', load:true, truck:'TMP2606300001', demand:'已确认', category:'调味品', planner:'张计划', sourceType:'调拨', source:'西南调味品仓', transferType:'大片区周期调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {seq:'5.3', groupId:'peach-set-1006', groupRole:'child', factory:'成都海雁成都工厂(C007)', set:'桃子物料集1006(MS04563)', material:'粽叶（50片）', recommend:0, confirm:0, final:0, planNo:'', execNo:'', days:'', load:true, truck:'TMP2606300001', demand:'已确认', category:'调味品', planner:'张计划', sourceType:'调拨', source:'西南调味品仓', transferType:'大片区周期调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'一次性纸碗', recommend:50, confirm:50, final:50, planNo:'', execNo:'', days:'无需预测用量', load:true, truck:'GRP26062901', demand:'未确认', category:'包材', planner:'李计划', sourceType:'调拨', source:'华东包材仓', transferType:'大片区周期调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'酒精卫生湿巾', recommend:42, confirm:42, final:42, planNo:'', execNo:'', days:'无需预测用量', load:true, truck:'GRP26062604', demand:'已确认', category:'包材', planner:'张计划', sourceType:'调拨', source:'华南包材仓', transferType:'大片区周期调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'4040反渗透膜', recommend:38, confirm:38, final:38, planNo:'', execNo:'', days:'无需预测用量', load:true, truck:'GRP26062604', demand:'未确认', category:'包材', planner:'王计划', sourceType:'调拨', source:'华东设备耗材仓', transferType:'大片区周期调拨', stock:'偏低', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'菌汤加浓底料', recommend:232, confirm:232, final:232, planNo:'', execNo:'', days:'12.39', load:true, truck:'GRP26062605', demand:'已确认', category:'调味品', planner:'张计划', sourceType:'调拨', source:'西南调味品仓', transferType:'大片区周期调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'--', material:'企鹅玩具赠品', recommend:56, confirm:56, final:56, planNo:'', execNo:'', days:'无需预测用量', load:true, truck:'GRP26062603', demand:'已确认', category:'包材', planner:'王计划', sourceType:'采购', source:'活动物料仓', transferType:'', stock:'正常', transfer:'未转单', compare:'一致'},
+  {factory:'成都海雁北京工厂(C001)', set:'冻品集', material:'冷冻牛肉片', recommend:96, confirm:96, final:96, planNo:'', execNo:'', days:'7.62', load:true, truck:'GRP26062606', demand:'未确认', category:'冻品', planner:'李计划', sourceType:'调拨', source:'华北冻品仓', transferType:'常规日历调拨', stock:'正常', transfer:'未转单', compare:'一致'},
+  {factory:'天津武清工厂(C012)', set:'冷链集', material:'鲜奶油乳酪', recommend:88, confirm:80, final:80, planNo:'PL26063001', execNo:'EX26063001', days:'8.21', load:false, truck:'GRP26063001', demand:'已确认', category:'乳制品', planner:'李计划', sourceType:'调拨', source:'华北冷链仓', transferType:'大片区周期调拨', stock:'偏低', transfer:'已转单', compare:'不一致'},
+  {factory:'上海松江工厂(C018)', set:'乳制品', material:'原味酸奶杯', recommend:120, confirm:100, final:100, planNo:'PL26063002', execNo:'', days:'9.85', load:true, truck:'GRP26063002', demand:'未确认', category:'乳制品', planner:'王计划', sourceType:'采购', source:'光明乳业', transferType:'', stock:'正常', transfer:'未转单', compare:'不一致'}
+].map((row, index) => ({...row, id:index + 1, qtyStatus:index < 2 ? '已确认' : '未确认', selected:false}));
+
+let activeTab = 'today';
+let filtersExpanded = true;
+
+const tbody = document.getElementById('tbody');
+const toast = document.getElementById('toast');
+const selectedTip = document.getElementById('selectedTip');
+const checkAll = document.getElementById('checkAll');
+
+function moneyLike(value) {
+  return Number(value).toLocaleString('zh-CN', {maximumFractionDigits:2});
+}
+
+function getFilters() {
+  return {
+    factory: document.getElementById('factory').value.trim(),
+    material: document.getElementById('material').value.trim(),
+    materialSet: document.getElementById('materialSet').value.trim(),
+    category: document.getElementById('category').value,
+    planner: document.getElementById('planner').value,
+    sourceType: document.getElementById('sourceType').value,
+    source: document.getElementById('source').value.trim(),
+    transferType: document.getElementById('transferType').value,
+    stockStatus: document.getElementById('stockStatus').value,
+    demandStatus: document.getElementById('demandStatus').value,
+    recommendFilter: document.getElementById('recommendFilter').value,
+    transferStatus: document.getElementById('transferStatus').value,
+    orderNo: document.getElementById('orderNo').value.trim(),
+    truckGroup: document.getElementById('truckGroup').value.trim(),
+    planStatus: document.getElementById('planStatus').value,
+    qtyConfirmStatus: document.getElementById('qtyConfirmStatus').value,
+    qtyCompare: document.getElementById('qtyCompare').value
+  };
+}
+
+function getVisibleRows() {
+  const f = getFilters();
+  return rows.filter(row => {
+    if (activeTab === 'today' && row.transfer === '已转单') return false;
+    if (f.factory && !row.factory.includes(f.factory)) return false;
+    if (f.material && !row.material.includes(f.material)) return false;
+    if (f.materialSet && !row.set.includes(f.materialSet)) return false;
+    if (f.category && row.category !== f.category) return false;
+    if (f.planner && row.planner !== f.planner) return false;
+    if (f.sourceType && row.sourceType !== f.sourceType) return false;
+    if (f.source && !row.source.includes(f.source)) return false;
+    if (f.transferType && row.transferType !== f.transferType) return false;
+    if (f.stockStatus && row.stock !== f.stockStatus) return false;
+    if (f.demandStatus && row.demand !== f.demandStatus) return false;
+    if (f.recommendFilter === '大于0' && row.recommend <= 0) return false;
+    if (f.recommendFilter === '等于0' && row.recommend !== 0) return false;
+    if (f.transferStatus && row.transfer !== f.transferStatus) return false;
+    if (f.orderNo && !(row.planNo.includes(f.orderNo) || row.execNo.includes(f.orderNo))) return false;
+    if (f.truckGroup && !row.truck.includes(f.truckGroup)) return false;
+    if (f.planStatus && row.demand !== f.planStatus) return false;
+    if (f.qtyConfirmStatus && row.qtyStatus !== f.qtyConfirmStatus) return false;
+    if (f.qtyCompare && row.compare !== f.qtyCompare) return false;
+    return true;
+  });
+}
+
+function setRowSelected(row, checked) {
+  if (row.groupId) {
+    rows.filter(item => item.groupId === row.groupId).forEach(item => item.selected = checked);
+  } else {
+    row.selected = checked;
+  }
+}
+
+function materialSetCell(row) {
+  if (row.groupRole === 'parent') {
+    return `${row.set}<span class="group-count">${row.groupSize || 0}</span><span class="group-arrow">⌃</span>`;
+  }
+  return `${row.set} <span style="color:#aeb9c8;">⌄</span>`;
+}
+
+function materialCell(row) {
+  const cls = row.groupRole === 'child' ? 'ellipsis child-material' : 'ellipsis';
+  return `<div class="${cls}" title="${row.material}">${row.material}</div>`;
+}
+
+function render() {
+  const visible = getVisibleRows();
+  if (!visible.length) {
+    tbody.innerHTML = '<tr><td colspan="18"><div class="empty">暂无符合条件的数据</div></td></tr>';
+  } else {
+    tbody.innerHTML = visible.map((row, idx) => `
+      <tr class="${row.groupRole === 'parent' ? 'group-parent' : row.groupRole === 'child' ? 'group-child' : ''}">
+        <td class="check-col"><input type="checkbox" data-id="${row.id}" ${row.selected ? 'checked' : ''}></td>
+        <td class="seq-col">${row.seq || (idx + 1)}</td>
+        <td>${row.factory}</td>
+        <td class="muted">${materialSetCell(row)}</td>
+        <td>${materialCell(row)}</td>
+        <td class="num">${moneyLike(row.recommend)}</td>
+        <td class="num"><span class="link">${moneyLike(row.confirm)}</span></td>
+        <td><span class="status ${row.qtyStatus === '已确认' ? 'done' : 'pending'}">${row.qtyStatus}</span></td>
+        <td class="num">${moneyLike(row.final)}</td>
+        <td>${row.planNo || ''}</td>
+        <td>${row.execNo || ''}</td>
+        <td>${row.days}</td>
+        <td><span class="switch"><span class="toggle ${row.load ? 'on' : ''}"><span class="knob"></span></span>${row.load ? '是' : '否'}</span></td>
+        <td>${row.truck}</td>
+        <td>${row.demand}</td>
+        <td>${row.sourceType || ''}</td>
+        <td>${row.source || ''}</td>
+        <td>${row.transferType || ''}</td>
+      </tr>
+    `).join('');
+  }
+  const selectedCount = rows.filter(row => row.selected).length;
+  selectedTip.textContent = `已选择 ${selectedCount} 项`;
+  checkAll.checked = visible.length > 0 && visible.every(row => row.selected);
+  checkAll.indeterminate = visible.some(row => row.selected) && !checkAll.checked;
+}
+
+function showToast(text) {
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+tbody.addEventListener('change', event => {
+  const id = Number(event.target.dataset.id);
+  if (!id) return;
+  const row = rows.find(item => item.id === id);
+  if (row) setRowSelected(row, event.target.checked);
+  render();
+});
+
+checkAll.addEventListener('change', () => {
+  const visible = getVisibleRows();
+  visible.forEach(row => setRowSelected(row, checkAll.checked));
+  render();
+});
+
+document.getElementById('batchConfirmBtn').addEventListener('click', () => {
+  const selected = rows.filter(row => row.selected);
+  if (!selected.length) {
+    showToast('请先选择需要确认的物料');
+    return;
+  }
+  selected.forEach(row => {
+    row.qtyStatus = '已确认';
+    row.selected = false;
+  });
+  render();
+  showToast(`已确认 ${selected.length} 条下单量`);
+});
+
+document.getElementById('searchBtn').addEventListener('click', render);
+document.getElementById('resetBtn').addEventListener('click', () => {
+  document.querySelectorAll('.filters input').forEach(el => el.value = '');
+  document.querySelectorAll('.filters select').forEach(el => el.value = '');
+  render();
+});
+
+document.querySelectorAll('.filters input,.filters select').forEach(el => {
+  el.addEventListener('keydown', event => {
+    if (event.key === 'Enter') render();
+  });
+  el.addEventListener('change', render);
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(item => item.classList.remove('active'));
+    tab.classList.add('active');
+    activeTab = tab.dataset.tab;
+    render();
+  });
+});
+
+function toggleFilters() {
+  filtersExpanded = !filtersExpanded;
+  const filters = document.getElementById('filters');
+  const fields = Array.from(filters.querySelectorAll('.field'));
+  fields.forEach((field, index) => {
+    field.style.display = filtersExpanded || index < 6 ? 'grid' : 'none';
+  });
+  document.getElementById('collapseBtn').textContent = filtersExpanded ? '收起' : '展开';
+}
+
+document.getElementById('collapseBtn').addEventListener('click', toggleFilters);
+document.getElementById('toggleFilterBtn').addEventListener('click', toggleFilters);
+
+render();
+</script>
+</body>
+</html>
